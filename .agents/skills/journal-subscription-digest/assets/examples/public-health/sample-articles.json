@@ -1,0 +1,33 @@
+[
+  {
+    "title": "Demonstration study of health inequality",
+    "title_zh": "健康不平等示范研究",
+    "authors": ["Example Author"],
+    "journal_id": "lancet-public-health",
+    "published": "2026-08-04",
+    "doi": "10.0000/demo.1",
+    "url": "https://example.org/demo-1",
+    "abstract": "This synthetic record tests classification of health inequality and social determinants of health.",
+    "source_keywords": ["health inequality"],
+    "gpt_summary": "这是一条仅用于测试分类与周报渲染的合成记录；概述只复述测试摘要中已有的健康不平等与社会决定因素信息。"
+  },
+  {
+    "title": "Demonstration article outside configured directions",
+    "title_zh": "配置研究方向之外的示范论文",
+    "authors": ["Second Example"],
+    "journal_id": "health-policy",
+    "published": "2026-08-06",
+    "doi": "10.0000/demo.2",
+    "abstract": "A synthetic record with no configured direction keyword."
+  },
+  {
+    "title": "Demonstration health policy record without abstract",
+    "title_zh": "无摘要的健康政策示范记录",
+    "authors": ["Third Example"],
+    "journal_id": "health-policy",
+    "published": "2026-08-08",
+    "doi": "10.0000/demo.3",
+    "source_keywords": ["health policy"],
+    "gpt_summary": "This must be omitted because there is no abstract."
+  }
+]

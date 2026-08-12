@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "catalogue_title": "我的期刊目录",
+  "journals": [
+    {
+      "id": "journal-1",
+      "title": "Replace with a journal title",
+      "group": "重点期刊",
+      "discipline": "请填写学科",
+      "issn": "",
+      "include_unmatched_as_title_only": true,
+      "source": {
+        "type": "crossref_title"
+      }
+    }
+  ]
+}

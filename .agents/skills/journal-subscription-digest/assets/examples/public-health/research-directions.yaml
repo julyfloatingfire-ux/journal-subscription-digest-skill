@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "project_title": "公共卫生与健康政策周报",
+  "report_language": "zh-CN",
+  "timezone": "Asia/Shanghai",
+  "summary_target_characters": 200,
+  "directions": [
+    {
+      "id": "health-inequality",
+      "title": "健康不平等",
+      "summary_priority": true,
+      "minimum_keyword_hits": 1,
+      "keywords": ["health inequality", "health inequity", "social determinants of health", "健康不平等", "健康公平"],
+      "exclude_keywords": []
+    },
+    {
+      "id": "health-policy",
+      "title": "健康政策与医疗保障",
+      "summary_priority": true,
+      "minimum_keyword_hits": 1,
+      "keywords": ["health policy", "health insurance", "universal health coverage", "医疗保障", "卫生政策"],
+      "exclude_keywords": []
+    }
+  ]
+}

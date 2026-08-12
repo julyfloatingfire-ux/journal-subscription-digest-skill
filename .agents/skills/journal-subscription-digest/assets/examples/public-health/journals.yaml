@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "catalogue_title": "公共卫生示例期刊",
+  "journals": [
+    {
+      "id": "lancet-public-health",
+      "title": "The Lancet Public Health",
+      "group": "国外公共卫生重点期刊",
+      "discipline": "公共卫生",
+      "issn": "2468-2667",
+      "include_unmatched_as_title_only": true,
+      "source": {"type": "crossref"}
+    },
+    {
+      "id": "health-policy",
+      "title": "Health Policy",
+      "group": "国外公共卫生重点期刊",
+      "discipline": "卫生政策",
+      "issn": "0168-8510",
+      "include_unmatched_as_title_only": true,
+      "source": {"type": "crossref"}
+    }
+  ]
+}

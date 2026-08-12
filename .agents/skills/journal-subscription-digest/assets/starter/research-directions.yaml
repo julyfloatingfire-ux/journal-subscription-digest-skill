@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "project_title": "我的学术期刊周报",
+  "report_language": "zh-CN",
+  "timezone": "Asia/Shanghai",
+  "summary_target_characters": 200,
+  "directions": [
+    {
+      "id": "direction-1",
+      "title": "请改成你的研究方向",
+      "summary_priority": true,
+      "minimum_keyword_hits": 1,
+      "keywords": ["keyword one", "中文关键词"],
+      "exclude_keywords": []
+    }
+  ]
+}
