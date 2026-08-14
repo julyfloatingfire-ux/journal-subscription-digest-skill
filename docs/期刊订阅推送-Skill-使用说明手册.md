@@ -1,7 +1,8 @@
 # “期刊订阅推送”Skill 使用说明手册
 
-版本：1.2  
-更新日期：2026-08-12
+版本：1.4
+
+更新日期：2026-08-13
 
 ## 一、Skill 能做什么
 
@@ -15,11 +16,16 @@ Skill 负责指导 Codex 执行日期计算、元数据检索、去重、分类�
 所有周报默认执行以下格式：
 
 - 所有论文按阅读顺序连续编号，不在不同章节之间重新起号；
+- 研究方向在配置文件中的先后顺序，就是周报分类和阅读顺序；同时命中多个方向时，归入排在最前的方向；
 - 英文题名显示为“英文原题（中文译名）”；
 - 中文译名保存于 `title_zh`，不覆盖用于 DOI 查重和 Zotero 写入的原始题名；
+- 每篇论文的题名只在标题处显示一次；下方题录行只保留作者、期刊和发表日期；
+- 所有论文均显示数据源可获取的摘要；英文论文先显示原文摘要，再显示 GPT 中文概要；
+- RSS仅返回摘要节选时明确标注“待补全”，不把节选冒充完整摘要；
+- 可另行生成 1242×1660 像素的手机竖版图集：含封面，长摘要一篇一图，较短摘要一至两篇一图；
 - 重点论文只能依据作者或出版者摘要生成中文概述；
 - 无摘要时可以翻译题名，但不得生成内容性概述；
-- 每次运行同时产出周报和异常清单。
+- 每次运行同时产出周报和异常清单，但异常和无发文期刊不放入供阅读的周报正文。
 
 ## 二、安装方式
 
@@ -130,6 +136,8 @@ python3 .agents/skills/journal-subscription-digest/scripts/init_digest_project.p
 - `keywords`：中英文专业术语及常见变体；
 - `exclude_keywords`：先于包含词检查的排除词。
 
+请把 `directions` 按你希望的周报阅读顺序排列。例如法学订阅可依次设为“劳动法与社会保障法”、“其他经济法”、“法学与其他社会科学结合”。所有未匹配但被设置为保留的论文，统一放在最后的“其他论文”。
+
 建议优先使用多词组成的专业术语。过于宽泛的单字或单词容易产生大量误匹配。
 
 ## 五、填写期刊目录
@@ -164,7 +172,7 @@ python3 .agents/skills/journal-subscription-digest/scripts/init_digest_project.p
 - `webpage`：填写官方当期或 Online First 页面；
 - `manual`：无机器可读源，每次运行进入人工复核异常。
 
-`include_unmatched_as_title_only` 为 `true` 时，未匹配重点方向的论文仍在“其他题录”中显示题名。
+`include_unmatched_as_title_only` 为 `true` 时，未匹配重点方向的论文仍在“其他论文”中显示。
 
 ## 六、校验配置
 
@@ -206,6 +214,8 @@ journals=...
 6. 无摘要记录是否没有内容性概述；
 7. 异常清单是否完整保留了失败来源。
 
+周报正文不显示“数据异常”或本周未发布论文的期刊；这些信息仅保留在独立异常清单中，供数据源维护时使用。
+
 ## 八、理解产物
 
 典型运行会产生：
@@ -217,6 +227,22 @@ journals=...
 - `title_translations.completed.json`：已完成的中文译名；
 - Markdown 周报：供阅读和选文；
 - Markdown 异常清单：记录未覆盖、无记录、刊名不匹配、访问失败和人工来源。
+- `图集/images/`：手机竖版 PNG 图片；
+- `图集/html/`：可重新编辑和渲染的排版源页；
+- `图集/manifest.json`：图片页码、论文序号与尺寸清单。
+
+已有标准化 `articles.json` 时，可使用：
+
+```bash
+python3 .agents/skills/journal-subscription-digest/scripts/render_image_gallery.py \
+  --profile digest-config/research-directions.yaml \
+  --journals digest-config/journals.yaml \
+  --articles work/articles.json \
+  --start YYYY-MM-DD --end YYYY-MM-DD \
+  --output reports/weekly-gallery
+```
+
+图集默认使用 Chrome/Chromium 的无头模式渲染。如当前环境暂时没有浏览器，可加 `--html-only`，先生成可预览 HTML。
 
 常见异常：
 
@@ -225,6 +251,8 @@ journals=...
 - `CROSSREF_ERROR`：Crossref 访问、ISSN 或接口失败；
 - `MANUAL_SOURCE`：当前没有可使用的机器可读源，需人工或浏览器核查；
 - `missing_source_text_for_summary`：重点论文无原始摘要，已拒绝生成概述。
+
+摘要完整性与“有无摘要”是两个不同问题。当RSS的摘要末尾带省略号或数据源声明内容可能截断时，应尝试从期刊官网或出版者论文页补全；补全失败时保留节选并准确标注，不得补写或猜测缺失内容。
 
 尤其对中文期刊，Crossref 未返回结果不得被解释为“本周无论文”。应逐步补充期刊官网、RSS 或使用者合法访问范围内的数据源。
 

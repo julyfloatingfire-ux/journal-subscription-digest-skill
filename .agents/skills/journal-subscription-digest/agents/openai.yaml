@@ -1,4 +1,4 @@
 interface:
   display_name: "期刊订阅推送"
-  short_description: "按研究方向与期刊目录生成连续编号、双语题名的学术周报"
-  default_prompt: "使用 $journal-subscription-digest，根据我的研究方向和期刊目录生成连续编号、英文题名附中文译名的本周学术期刊周报。"
+  short_description: "按研究方向生成含摘要、双语题名与手机图集的学术周报"
+  default_prompt: "使用 $journal-subscription-digest，根据我的研究方向和期刊目录生成本周学术期刊周报，展示来源摘要，并输出适合手机发布的图集。"

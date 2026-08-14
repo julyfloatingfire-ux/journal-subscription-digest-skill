@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -28,12 +26,6 @@ def normalized_doi(value: Any) -> str:
 
 def normalized_title(value: Any) -> str:
     return re.sub(r"[^\w]+", "", clean(value).casefold(), flags=re.UNICODE)
-
-
-def record_id(record: dict[str, Any]) -> str:
-    doi = normalized_doi(record.get("doi"))
-    material = doi or f"{normalized_title(record.get('title'))}|{record.get('journal_id', '')}"
-    return hashlib.sha1(material.encode("utf-8")).hexdigest()[:10]
 
 
 def authors_text(value: Any) -> str:
@@ -74,16 +66,35 @@ def match_directions(record: dict[str, Any], directions: list[dict[str, Any]]) -
     return matched
 
 
-def article_line(record: dict[str, Any], journal: dict[str, Any], matched: list[dict[str, Any]], sequence: int) -> list[str]:
+def article_block(record: dict[str, Any], journal: dict[str, Any], sequence: int) -> list[str]:
     title = display_title(record)
     doi = normalized_doi(record.get("doi"))
     url = clean(record.get("url")) or (f"https://doi.org/{doi}" if doi else "")
     linked_title = f"[{title}]({url})" if url else title
-    labels = "、".join(item["title"] for item in matched) or "未匹配重点方向"
-    lines = [f"{sequence}. **{linked_title}**", f"   - 作者：{authors_text(record.get('authors'))}", f"   - 期刊：{journal['title']}；日期：{clean(record.get('published')) or '未知'}；方向：{labels}", f"   - 记录 ID：`{record_id(record)}`"]
+    lines = [
+        f"### {sequence}. {linked_title}",
+        "",
+        f"**作者：** {authors_text(record.get('authors'))}　"
+        f"**期刊：** {journal['title']}　"
+        f"**发表日期：** {clean(record.get('published')) or '日期未知'}",
+        "",
+    ]
+    abstract = clean(record.get("abstract"))
     summary = clean(record.get("gpt_summary"))
-    if summary and clean(record.get("abstract")):
-        lines.append(f"   - GPT 概述：{summary}")
+    if abstract:
+        if record.get("abstract_complete") is False or record.get("abstract_may_be_truncated"):
+            label = "来源摘要节选（数据源未提供完整摘要）"
+        elif clean(record.get("language")).casefold().startswith("en") or "国外" in clean(journal.get("group")):
+            label = "原文摘要"
+        else:
+            label = "来源摘要"
+        lines.extend([f"**{label}：** {abstract}", ""])
+    else:
+        lines.extend(["**摘要状态：** 来源未提供摘要。", ""])
+    if summary and abstract:
+        lines.extend([f"**GPT 概述（据作者摘要生成）：** {summary}", ""])
+    elif record.get("_matched") and not abstract:
+        lines.extend(["**GPT 概述状态：** 无原始摘要，不生成内容性概述。", ""])
     return lines
 
 
@@ -136,44 +147,50 @@ def main() -> int:
             anomalies.append(f"{title}: missing_source_text_for_summary")
         deduplicated.append(raw)
 
-    priority: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    title_only: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    # Research directions are also the reading-order sections. A record that
+    # matches several directions is placed under the first configured one.
+    # Reordering directions in the user-edited profile therefore changes the
+    # report order without requiring code changes.
+    sections: dict[str, list[dict[str, Any]]] = {item["id"]: [] for item in directions}
+    other: list[dict[str, Any]] = []
     omitted_unmatched = 0
     for record in deduplicated:
         journal = journals[record["journal_id"]]
-        if any(item["summary_priority"] for item in record["_matched"]):
-            priority[journal["group"]].append(record)
+        if record["_matched"]:
+            sections[record["_matched"][0]["id"]].append(record)
         elif journal["include_unmatched_as_title_only"]:
-            title_only[journal["group"]].append(record)
+            other.append(record)
         else:
             omitted_unmatched += 1
 
-    lines = [f"# {profile['project_title']}：{args.start} 至 {args.end}", "", "## 本期概览", "", f"- 检索记录：{len(records)}", f"- 去重后记录：{len(deduplicated)}", f"- 重点记录：{sum(map(len, priority.values()))}", f"- 仅题录记录：{sum(map(len, title_only.values()))}", f"- 未匹配且未收录：{omitted_unmatched}", f"- 异常：{len(anomalies)}", ""]
-    lines.extend(["## 重点论文", ""])
-    if not priority:
-        lines.extend(["本期未发现符合重点方向的记录。", ""])
+    included_count = sum(len(items) for items in sections.values()) + len(other)
+    lines = [
+        f"# {profile['project_title']}：{args.start} 至 {args.end}",
+        "",
+        "## 本期概览",
+        "",
+        f"- 本期收录：{included_count}",
+        f"- 未匹配且未收录：{omitted_unmatched}",
+        "",
+    ]
     sequence = 0
-    for group in sorted(priority):
-        lines.extend([f"### {group}", ""])
-        for record in priority[group]:
+    for direction in directions:
+        lines.extend([f"## {direction['title']}", ""])
+        section_records = sections[direction["id"]]
+        if not section_records:
+            lines.extend(["本期无。", ""])
+            continue
+        for record in section_records:
             sequence += 1
-            lines.extend(article_line(record, journals[record["journal_id"]], record["_matched"], sequence))
-        lines.append("")
-    lines.extend(["## 其他期刊题录", ""])
-    if not title_only:
-        lines.extend(["本期无其他题录。", ""])
-    for group in sorted(title_only):
-        lines.extend([f"### {group}", ""])
-        for record in title_only[group]:
-            journal = journals[record["journal_id"]]
-            title = display_title(record)
-            doi = normalized_doi(record.get("doi"))
-            url = clean(record.get("url")) or (f"https://doi.org/{doi}" if doi else "")
-            display = f"[{title}]({url})" if url else title
+            lines.extend(article_block(record, journals[record["journal_id"]], sequence))
+    lines.extend(["## 其他论文", ""])
+    if not other:
+        lines.extend(["本期无。", ""])
+    else:
+        for record in other:
             sequence += 1
-            lines.append(f"{sequence}. {display} — {authors_text(record.get('authors'))}，{journal['title']}，{clean(record.get('published')) or '日期未知'}，ID `{record_id(record)}`")
-        lines.append("")
-    lines.extend(["## 使用说明", "", "回复感兴趣论文的记录 ID、DOI 或完整题名，即可继续查询全文、做深度摘要，或在写入预演后选择性录入 Zotero。", ""])
+            lines.extend(article_block(record, journals[record["journal_id"]], sequence))
+    lines.extend(["## 使用说明", "", "回复感兴趣论文的完整题名或 DOI，即可继续查询全文、做深度摘要，或在写入预演后选择性录入 Zotero。", ""])
 
     anomaly_lines = [f"# 异常清单：{args.start} 至 {args.end}", "", f"共 {len(anomalies)} 项。", ""]
     anomaly_lines.extend(f"- {item}" for item in anomalies)
@@ -187,7 +204,7 @@ def main() -> int:
     args.anomalies.write_text("\n".join(anomaly_lines), encoding="utf-8")
     print(f"report={args.output}")
     print(f"anomalies={args.anomalies}")
-    print(f"priority={sum(map(len, priority.values()))} title_only={sum(map(len, title_only.values()))} anomalies_count={len(anomalies)}")
+    print(f"included={included_count} omitted_unmatched={omitted_unmatched} anomalies_count={len(anomalies)}")
     return 0
 
 
